@@ -498,6 +498,15 @@ from_chars_advanced(parsed_number_string_t<UC> &pns, T &value) noexcept {
   answer.ec = std::errc(); // be optimistic
   answer.ptr = pns.lastmatch;
 
+  // A parse that rejected the input leaves valid false: the mantissa and the
+  // exponent carry nothing. This overload is public and documented for
+  // structures that the caller built, so report invalid_argument instead of
+  // converting a meaningless mantissa and claiming success.
+  if (!pns.valid) {
+    answer.ec = std::errc::invalid_argument;
+    return answer;
+  }
+
   if (!pns.too_many_digits &&
       clinger_fast_path_impl(pns.mantissa, pns.exponent, pns.negative, value))
     return answer;

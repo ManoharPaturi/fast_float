@@ -1197,6 +1197,28 @@ TEST_CASE("double.long_exponent") {
   }
 }
 
+// A parse that rejected the input leaves valid false, and the mantissa and the
+// exponent carry nothing. from_chars_advanced(pns) is public and documented for
+// structures that the caller built, so it must not convert a meaningless
+// mantissa and report success.
+TEST_CASE("from_chars_advanced rejects an invalid parsed_number_string") {
+  char const *input = "abc";
+  auto pns = fast_float::parse_number_string<false>(
+      input, input + 3, fast_float::parse_options(), true);
+  REQUIRE(!pns.valid);
+  double value = 12345.0;
+  auto answer = fast_float::from_chars_advanced(pns, value);
+  REQUIRE(answer.ec == std::errc::invalid_argument);
+  REQUIRE(answer.ptr == input);
+  REQUIRE(value == 12345.0); // untouched
+  // a default constructed one is not a number either
+  fast_float::parsed_number_string empty;
+  double other = 12345.0;
+  auto other_answer = fast_float::from_chars_advanced(empty, other);
+  REQUIRE(other_answer.ec == std::errc::invalid_argument);
+  REQUIRE(other == 12345.0);
+}
+
 TEST_CASE("double.general") {
   verify("0.95000000000000000000", 0.95);
   verify("22250738585072012e-324",
