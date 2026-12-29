@@ -367,6 +367,12 @@ parse_short_number(UC const *p, UC const *pend, UC decimal_point,
   if (!std::is_same<UC, char>::value) {
     return false;
   }
+  // An empty range holds no number. The loads below index p[0] and p[n - 1]
+  // with n the length, so n == 0 would read p[-1] after the unsigned wrap and
+  // shift by a count out of range.
+  if (p == pend) {
+    return false;
+  }
   uint64_t const ones = 0x0101010101010101;
   uint64_t const high = 0x8080808080808080;
   uint32_t const n = uint32_t(pend - p); // in [1, 8]

@@ -310,9 +310,39 @@ bool check_overloads() {
   return true;
 }
 
+// An empty range holds no number. parse_short_number is in namespace fast_float
+// and used to read p[0] and p[n - 1] with n the length, so an empty range read
+// p[-1] after the unsigned wrap and shifted by a count out of range.
+bool check_short_number_empty_range() {
+  std::vector<char> storage(1, '5');
+  char const *first = storage.data() + storage.size(); // one past the end
+  uint64_t mantissa = 123;
+  int64_t exponent = 456;
+  bool negative = true;
+  if (fast_float::parse_short_number(first, first, '.', true, mantissa,
+                                     exponent, negative)) {
+    std::cerr << "parse_short_number accepted an empty range\n";
+    return false;
+  }
+  // a one character range still parses
+  char const five = '5';
+  uint64_t m = 0;
+  int64_t e = 0;
+  bool neg = false;
+  if (!fast_float::parse_short_number(&five, &five + 1, '.', true, m, e, neg) ||
+      m != 5 || e != 0) {
+    std::cerr << "parse_short_number broke on a one character range\n";
+    return false;
+  }
+  return true;
+}
+
 } // namespace
 
 int main() {
+  if (!check_short_number_empty_range()) {
+    return EXIT_FAILURE;
+  }
   if (!check_overloads() || !check_nearest() ||
       !check_integer_times_pow10<sign>() ||
       !check_integer_times_pow10<nearest>() ||
