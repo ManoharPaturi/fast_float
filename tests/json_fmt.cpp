@@ -154,6 +154,38 @@ int main() {
     }
   }
 
+  // An empty range holds no number. parse_number_string is in the public
+  // namespace and is called directly by users of the P2497 style API, so it has
+  // to reject the empty range instead of dereferencing its start.
+  {
+    std::vector<char> storage(1, '5');
+    char const *first = storage.data() + storage.size(); // one past the end
+    auto answer = fast_float::parse_number_string<false>(
+        first, first, fast_float::parse_options(), true);
+    if (answer.valid) {
+      std::cerr << "parse_number_string accepted an empty range" << std::endl;
+      return EXIT_FAILURE;
+    }
+    auto json_answer = fast_float::parse_number_string<true>(
+        first, first, fast_float::parse_options(), true);
+    if (json_answer.valid ||
+        json_answer.error !=
+            fast_float::parse_error::no_digits_in_integer_part) {
+      std::cerr << "parse_number_string mishandled an empty json range"
+                << std::endl;
+      return EXIT_FAILURE;
+    }
+    // a one character range still parses
+    std::string const one = "5";
+    auto ok = fast_float::parse_number_string<false>(
+        one.data(), one.data() + one.size(), fast_float::parse_options(), true);
+    if (!ok.valid || ok.mantissa != 5 || ok.exponent != 0) {
+      std::cerr << "parse_number_string broke on a one character range"
+                << std::endl;
+      return EXIT_FAILURE;
+    }
+  }
+
   if (main_readme() != EXIT_SUCCESS) {
     return EXIT_FAILURE;
   }

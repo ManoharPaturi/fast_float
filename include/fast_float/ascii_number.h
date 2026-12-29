@@ -452,6 +452,15 @@ parse_number_string_impl(UC const *p, UC const *pend,
   parsed_number_string_t<UC> answer;
   answer.valid = false;
   answer.too_many_digits = false;
+  // An empty range holds no number. parse_number_string and
+  // parse_number_string_impl are in namespace fast_float and are called
+  // directly by users of the P2497 style API, so the empty range has to be
+  // rejected here rather than left to the caller.
+  if (p == pend) {
+    return report_parse_error<UC>(
+        p, basic_json_fmt ? parse_error::no_digits_in_integer_part
+                          : parse_error::no_digits_in_mantissa);
+  }
   // assume p < pend, so dereference without checks;
   answer.negative = (*p == UC('-'));
   // C++17 20.19.3.(7.1) explicitly forbids '+' sign here
