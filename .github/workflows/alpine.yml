@@ -46,6 +46,9 @@ jobs:
           cmake --build build
         shell: alpine.sh {0}
       - name: Test
+        # x86 (i686) and armv7 are the only 32 bit targets in CI, so they are the
+        # only ones that build the FASTFLOAT_32BIT limb path. Run the whole
+        # suite there, like every other workflow, instead of basictest alone.
         run: |
-          ctest --test-dir build -R basictest
+          ctest --test-dir build --output-on-failure
         shell: alpine.sh {0}
